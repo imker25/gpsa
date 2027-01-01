@@ -141,6 +141,6 @@ func (mok *readerMock) GetValidFileExtensions() []string {
 	return extensions
 }
 
-func (mok *readerMock) ReadTracks(correction CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (TrackFile, error) {
+func (mok *readerMock) ReadTracks(correction CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...TrackFilter) (TrackFile, error) {
 	return mok.TrackFile, nil
 }

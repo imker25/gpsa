@@ -11,8 +11,9 @@ import "time"
 type TrackReader interface {
 	// Get a new reader of this type for a given InputFile
 	NewReader(data InputFile) TrackReader
-	// ReadTracks - Read the tracks that are realted to this instance
-	ReadTracks(correction CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (TrackFile, error)
+	// ReadTracks may skip tracks that cannot match the supplied filters.
+	// Callers still apply the filters to the completed summaries.
+	ReadTracks(correction CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...TrackFilter) (TrackFile, error)
 	// Check if a reader of this type can read this buffer
 	CheckBuffer(buffer []byte) bool
 	// Check if a reader of this type can read this a file with the extencion of the given path
