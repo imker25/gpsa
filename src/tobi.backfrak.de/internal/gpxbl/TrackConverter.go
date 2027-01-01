@@ -32,13 +32,19 @@ func ConvertTrk(track Trk, correction gpsabl.CorrectionParameter, minimalMovingS
 }
 
 // ConvertGPXFile - Convert a gpxbl.Gpx to a gpsabl.TrackFile
-func ConvertGPXFile(gpx Gpx, filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ConvertGPXFile(gpx Gpx, filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	ret := gpsabl.TrackFile{}
 	var tracks []gpsabl.Track
+	hasSegments := false
+	canSkip := len(filters) != 0 && minimalMovingSpeed >= 0 && minimalStepHight >= 0 && gpsabl.CheckValidCorrectionParameters(correction)
 	for _, trk := range gpx.Tracks {
 
 		// Add only tracks that contain segments
 		if len(trk.TrackSegments) > 0 {
+			hasSegments = true
+			if canSkip && excludedTrack(trk, filters) {
+				continue
+			}
 			track, convertError := ConvertTrk(trk, correction, minimalMovingSpeed, minimalStepHight)
 			if convertError != nil {
 				return ret, convertError
@@ -48,8 +54,8 @@ func ConvertGPXFile(gpx Gpx, filePath string, correction gpsabl.CorrectionParame
 
 	}
 
-	// If no valid tracks found in the file, a error is returned
-	if len(tracks) > 0 {
+	// A file with tracks rejected by the filter is not an empty GPX file.
+	if hasSegments {
 		ret.Tracks = tracks
 		ret.Name = gpx.Name
 		ret.Description = gpx.Description
@@ -62,6 +68,16 @@ func ConvertGPXFile(gpx Gpx, filePath string, correction gpsabl.CorrectionParame
 	}
 
 	return ret, nil
+}
+
+func excludedTrack(trk Trk, filters []gpsabl.TrackFilter) bool {
+	// convertSegments ignores empty segments when computing the start time.
+	for _, seg := range trk.TrackSegments {
+		if len(seg.TrackPoints) > 0 {
+			return gpsabl.ExcludedByStartTime(seg.TrackPoints[0].Time, filters)
+		}
+	}
+	return false
 }
 
 func convertSegments(segments []Trkseg, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) ([]gpsabl.TrackSegment, error) {

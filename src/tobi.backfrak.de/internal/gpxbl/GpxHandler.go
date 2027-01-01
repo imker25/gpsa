@@ -43,13 +43,13 @@ func (gpx *GpxFile) NewReader(data gpsabl.InputFile) gpsabl.TrackReader {
 
 // ReadTracks - Read the *.gpx from the given FilePath or Buffer, and return a gpsabl.TrackFile struct that contains all information
 // Implement the gpsabl.TrackReader interface for *.gpx files
-func (gpx *GpxFile) ReadTracks(correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func (gpx *GpxFile) ReadTracks(correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	var err error
 	var ret gpsabl.TrackFile
 	if gpx.input.Type == gpsabl.FilePath {
-		ret, err = ReadGpxFile(gpx.FilePath, correction, minimalMovingSpeed, minimalStepHight)
+		ret, err = ReadGpxFile(gpx.FilePath, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	} else if gpx.input.Type == GpxBuffer {
-		ret, err = ReadBuffer(gpx.input.Buffer, gpx.input.Name, correction, minimalMovingSpeed, minimalStepHight)
+		ret, err = ReadBuffer(gpx.input.Buffer, gpx.input.Name, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	} else {
 		err = gpsabl.NewUnKnownInputFileTypeError(gpx.input.Name)
 	}
@@ -62,12 +62,12 @@ func (gpx *GpxFile) ReadTracks(correction gpsabl.CorrectionParameter, minimalMov
 
 // ReadBuffer - Read the *.gpx data from a buffer, and return a gpsabl.TrackFile struct that contains all information
 // When using this method, the FilePath property may contain any string
-func ReadBuffer(buffer []byte, name string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ReadBuffer(buffer []byte, name string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	content, readErr := readGPXBuffer(buffer, name)
 	if readErr != nil {
 		return gpsabl.TrackFile{}, readErr
 	}
-	ret, convertError := ConvertGPXFile(content, name, correction, minimalMovingSpeed, minimalStepHight)
+	ret, convertError := ConvertGPXFile(content, name, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	if convertError != nil {
 		return gpsabl.TrackFile{}, convertError
 	}
@@ -130,13 +130,13 @@ func (gpx *GpxFile) CheckInputFile(input gpsabl.InputFile) bool {
 }
 
 // ReadGpxFile - Reads a *.gpx file
-func ReadGpxFile(filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ReadGpxFile(filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	gpx, fileError := ReadGPX(filePath)
 
 	if fileError != nil {
 		return gpsabl.TrackFile{}, fileError
 	}
-	ret, convertError := ConvertGPXFile(gpx, filePath, correction, minimalMovingSpeed, minimalStepHight)
+	ret, convertError := ConvertGPXFile(gpx, filePath, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	if convertError != nil {
 		return gpsabl.TrackFile{}, convertError
 	}

@@ -83,6 +83,23 @@ func (filter *MaxStartTimeFilter) GetFilterText() string {
 	return filter.myFilterText
 }
 
+// ExcludedByStartTime checks only filters that can reject a track from its
+// first point alone. A passing timestamp is provisional until all points have
+// been checked. Reuse Filter to keep the same inclusive Unix-second bounds.
+func ExcludedByStartTime(timestamp string, filters []TrackFilter) bool {
+	start, err := time.Parse(time.RFC3339, timestamp)
+	summary := TrackSummary{StartTime: start, TimeDataValid: err == nil}
+	for _, filter := range filters {
+		switch filter.(type) {
+		case *MinStartTimeFilter, *MaxStartTimeFilter:
+			if !filter.Filter(summary) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // FilterTracks - Filter a list of tracks by applying a list of filters
 // returns a list that contains all tests that passed all the filters
 func FilterTracks(tracks []Track, filters []TrackFilter) []Track {

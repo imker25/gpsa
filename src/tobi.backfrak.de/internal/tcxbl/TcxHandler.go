@@ -44,13 +44,13 @@ func (tcx *TcxFile) NewReader(data gpsabl.InputFile) gpsabl.TrackReader {
 
 // ReadTracks - Read the *.tcx from the input from FilePath or InputFile.Buffer, and return a gpsabl.TrackFile struct that contains all information
 // Implement the gpsabl.TrackReader interface for *.tcx files
-func (tcx *TcxFile) ReadTracks(correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func (tcx *TcxFile) ReadTracks(correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	var err error
 	var ret gpsabl.TrackFile
 	if tcx.input.Type == gpsabl.FilePath {
-		ret, err = ReadTcxFile(tcx.FilePath, correction, minimalMovingSpeed, minimalStepHight)
+		ret, err = ReadTcxFile(tcx.FilePath, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	} else if tcx.input.Type == TcxBuffer {
-		ret, err = ReadBuffer(tcx.input.Buffer, tcx.input.Name, correction, minimalMovingSpeed, minimalStepHight)
+		ret, err = ReadBuffer(tcx.input.Buffer, tcx.input.Name, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	} else {
 		err = gpsabl.NewUnKnownInputFileTypeError(tcx.input.Name)
 	}
@@ -75,12 +75,12 @@ func (tcx *TcxFile) CheckInputFile(input gpsabl.InputFile) bool {
 }
 
 // ReadBuffer - Read the tcx data from a buffer, and return a gpsabl.TrackFile struct that contains all information
-func ReadBuffer(buffer []byte, name string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ReadBuffer(buffer []byte, name string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	content, readErr := readTCXBuffer(buffer, name)
 	if readErr != nil {
 		return gpsabl.TrackFile{}, readErr
 	}
-	ret, convertError := ConvertTcx(content, name, correction, minimalMovingSpeed, minimalStepHight)
+	ret, convertError := ConvertTcx(content, name, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	if convertError != nil {
 		return gpsabl.TrackFile{}, convertError
 	}
@@ -131,7 +131,7 @@ func (gpx *TcxFile) GetValidFileExtensions() []string {
 }
 
 // ReadTcxFile - Reads a *.gpx file
-func ReadTcxFile(filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ReadTcxFile(filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 	ret := gpsabl.TrackFile{}
 	tcx, fileError := ReadTcx(filePath)
 
@@ -139,7 +139,7 @@ func ReadTcxFile(filePath string, correction gpsabl.CorrectionParameter, minimal
 		return gpsabl.TrackFile{}, fileError
 	}
 
-	ret, convertError := ConvertTcx(tcx, filePath, correction, minimalMovingSpeed, minimalStepHight)
+	ret, convertError := ConvertTcx(tcx, filePath, correction, minimalMovingSpeed, minimalStepHight, filters...)
 	if convertError != nil {
 		return gpsabl.TrackFile{}, convertError
 	}

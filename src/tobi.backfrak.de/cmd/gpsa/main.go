@@ -254,13 +254,13 @@ func processFile(inFile gpsabl.InputFile, formater gpsabl.OutputFormater) bool {
 	}
 
 	// Read the *.gpx into a TrackFile type, using the interface
-	file, readErr = reader.ReadTracks(gpsabl.CorrectionParameter(CorrectionParameter), MinimalMovingSpeedParameter, MinimalStepHightParameter)
+	file, readErr = reader.ReadTracks(gpsabl.CorrectionParameter(CorrectionParameter), MinimalMovingSpeedParameter, MinimalStepHightParameter, DefinedFilters...)
 
 	if HandleError(readErr, inFile.Name, SkipErrorExitFlag, DontPanicFlag) == true {
 		return false
 	}
 
-	// Filter the track
+	// Still check the complete summaries: later points may invalidate the time data.
 	if len(DefinedFilters) > 0 {
 		file = gpsabl.FilterTrackFile(file, DefinedFilters)
 	}

@@ -14,12 +14,16 @@ import (
 // LICENSE file.
 
 // ConvertTcx - Convert a tcxbl.Tcx to a gpsabl.TrackFile
-func ConvertTcx(tcx Tcx, filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.TrackFile, error) {
+func ConvertTcx(tcx Tcx, filePath string, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64, filters ...gpsabl.TrackFilter) (gpsabl.TrackFile, error) {
 
 	res := gpsabl.NewTrackFile(filePath)
+	canSkip := len(filters) != 0 && minimalMovingSpeed >= 0 && minimalStepHight >= 0 && gpsabl.CheckValidCorrectionParameters(correction)
 
 	for _, activityArray := range tcx.ActivityArray {
 		for _, activity := range activityArray.Activities {
+			if canSkip && excludedActivity(activity, filters) {
+				continue
+			}
 			track, err := convertActivity(activity, correction, minimalMovingSpeed, minimalStepHight)
 			if err != nil {
 				return gpsabl.TrackFile{}, err
@@ -31,6 +35,20 @@ func ConvertTcx(tcx Tcx, filePath string, correction gpsabl.CorrectionParameter,
 	gpsabl.FillTrackFileValues(&res)
 
 	return res, nil
+}
+
+func excludedActivity(activity Activity, filters []gpsabl.TrackFilter) bool {
+	if len(activity.Laps) == 0 {
+		return false
+	}
+	for _, lap := range activity.Laps {
+		// Sparse laps use a separate conversion path that parses StartTime
+		// and can return an error even if the activity would be excluded.
+		if len(lap.Tracks) == 0 || len(lap.Tracks[0].Trackpoints) < 2 {
+			return false
+		}
+	}
+	return gpsabl.ExcludedByStartTime(activity.Laps[0].Tracks[0].Trackpoints[0].Time, filters)
 }
 
 func convertActivity(activity Activity, correction gpsabl.CorrectionParameter, minimalMovingSpeed float64, minimalStepHight float64) (gpsabl.Track, error) {
